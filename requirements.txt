@@ -1,0 +1,4 @@
+openai
+qdrant-client
+streamlit
+python-dotenv
