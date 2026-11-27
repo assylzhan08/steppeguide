@@ -18,16 +18,27 @@ embedder = EmbeddingsClient()
 
 
 def read_file(path):
-    """Split the header block (metadata) from the text."""
-    text = open(path, encoding="utf-8").read()
-    meta, body = {}, text
-    if text.startswith("---"):
-        _, header, body = text.split("---", 2)
-        for line in header.strip().splitlines():
-            if ":" in line:
-                key, value = line.split(":", 1)
-                meta[key.strip()] = value.strip()
-    return meta, body.strip()
+    """Read the metadata header (with or without the opening ---) and the body."""
+    text = open(path, encoding="utf-8-sig").read().replace("\r\n", "\n").strip()
+    lines = text.split("\n")
+    meta = {}
+    i = 0
+    if lines and lines[0].strip() == "---":
+        i = 1
+    while i < len(lines):
+        line = lines[i].strip()
+        if line == "---":
+            i += 1
+            break
+        if line.startswith("#"):
+            break
+        match = re.match(r"^([A-Za-z_]+):\s*(.*)$", line)
+        if match:
+            meta[match.group(1)] = match.group(2)
+        i += 1
+    body = "\n".join(lines[i:]).strip()
+    meta.setdefault("title", os.path.splitext(os.path.basename(path))[0])
+    return meta, body
 
 
 def make_chunks(body, max_chars=900):
@@ -59,7 +70,7 @@ def main():
         if not chunks:
             continue
         doc_count += 1
-        title = meta.get("title", os.path.basename(path))
+        title = meta["title"]
         texts = [f"{title}: {chunk}" for chunk in chunks]
         vectors = embedder.embed(texts)
         for i, (chunk, vector) in enumerate(zip(chunks, vectors)):
@@ -74,3 +85,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
