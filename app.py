@@ -22,9 +22,9 @@ for item in st.session_state.history:
             with st.expander("📚 Sources"):
                 for s in item["sources"]:
                     st.markdown(
-                        f"**[{s['n']}] {s['title']}** ({s['region']}, score {s['score']:.2f})\n\n"
-                        f"{s['text'][:300]}..."
+                        f"**[{s['n']}] {s['title']}** ({s['region']}, score {s['score']:.2f})"
                     )
+                    st.caption(s["text"].replace("## ", "")[:300] + "...")
 
 question = st.chat_input("Ask about travelling in Kazakhstan...")
 if question:
